@@ -1,0 +1,26 @@
+# Straits Times Index (รายการตั้งต้น) รูปแบบ Yahoo = รหัส.SI
+D05.SI
+O39.SI
+U11.SI
+Z74.SI
+C6L.SI
+C38U.SI
+A17U.SI
+G13.SI
+S68.SI
+BN4.SI
+U96.SI
+C09.SI
+Y92.SI
+F34.SI
+H78.SI
+J36.SI
+S63.SI
+V03.SI
+BS6.SI
+ME8U.SI
+N2IU.SI
+M44U.SI
+S58.SI
+5E2.SI
+D01.SI

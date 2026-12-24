@@ -1,0 +1,21 @@
+# ไฟล์สำรอง: ระบบจะเขียนทับด้วยรายชื่อ S&P500 + Nasdaq-100 อัตโนมัติเมื่อดึงจาก Wikipedia ได้
+AAPL
+MSFT
+NVDA
+AMZN
+GOOGL
+META
+TSLA
+AVGO
+COST
+NFLX
+AMD
+JPM
+V
+MA
+UNH
+LLY
+XOM
+WMT
+HD
+ORCL
