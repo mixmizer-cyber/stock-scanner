@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบสแกนและติดตามหุ้น TF D (แบบให้คะแนน)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="score">
+<header>
+  <h1>ระบบสแกนและติดตามหุ้น TF D</h1>
+  <div class="sub" id="sub">กำลังโหลด...</div>
+  <div class="nav"><a href="index.html">แบบเดิม (ผ่านครบทุกเกณฑ์)</a><a href="score.html" class="on">แบบให้คะแนน (ทุกเกรด + รายละเอียดเกณฑ์)</a><a href="report.html">รายงานผล + การเรียนรู้</a></div>
+</header>
+<main>
+  <p class="mode">แสดงทุกตัวที่ได้คะแนน ≥70 เรียงจากคะแนนสูงไปต่ำ คลิกแถวเพื่อดูค่าจริงเทียบเกณฑ์ทีละข้อ</p>
+  <div class="tabs">
+    <button class="tab on" data-t="signals">สัญญาณล่าสุด</button>
+    <button class="tab" data-t="active">กำลังติดตาม (90 วัน)</button>
+    <button class="tab" data-t="closed">ครบกำหนดแล้ว</button>
+  </div>
+  <div class="bar">
+    <select id="fm"><option value="">ทุกตลาด</option></select>
+    <select id="fs"><option value="">ทุกสัญญาณ</option></select>
+    <select id="fg"><option value="">ทุกเกรด</option><option value="A">เกรด A (ผ่านครบ)</option><option value="AB">เกรด A-B (≥85)</option></select>
+    <input id="q" placeholder="ค้นหาชื่อหุ้น">
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="view"></div>
+  <div class="warn">ผลสแกนตามกฎเชิงเทคนิคเพื่อการศึกษา ไม่ใช่คำแนะนำซื้อขาย ราคาจาก Yahoo Finance อาจล่าช้าหรือคลาดเคลื่อน % เปลี่ยนแปลงคิดจากราคาปิดของวันแรกที่เข้าเงื่อนไข</div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -48,11 +48,19 @@ def add_signals(state: dict, signals: list) -> list:
                 "signals": [],
                 "stop": s["stop"],
                 "zone": s["zone"],
+                "score": s.get("score"),
+                "grade": s.get("grade"),
+                "risk_pct": s.get("risk_pct"),
+                "p_win": s.get("p_win"),
+                "checks": s.get("checks", []),
                 "history": [],
             }
             state["items"].append(it)
         if key not in [{"date": x["date"], "signal": x["signal"]} for x in it["signals"]]:
-            it["signals"].append({**key, "close": s["close"], "note": s["note"]})
+            it["signals"].append({**key, "close": s["close"], "note": s["note"],
+                                  "score": s.get("score"), "grade": s.get("grade")})
+            if (s.get("score") or 0) > (it.get("best_score") or 0):
+                it["best_score"] = s.get("score")
             new.append(s)
     return new
 

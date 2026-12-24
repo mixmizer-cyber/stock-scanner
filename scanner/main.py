@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from . import tracker
 from .config import DEFAULT_MARKETS, MARKET_INFO, MIN_BARS, WEB_DATA_DIR, market_of
 from .emailer import build_email, send_email
+from .learn import apply_learned, load_learned
 from .rules import evaluate, passes_liquidity
 from .universe import load_universe
 
@@ -66,6 +67,13 @@ def main(argv=None):
         scanned[m] = ok
         print(f"  {m}: สแกนได้ {ok}/{len(tickers)} | สัญญาณสะสม {sum(1 for s in signals if s['market']==m)}")
 
+    learned = load_learned()
+    k = apply_learned(signals, learned)
+    if k:
+        print(f"ใส่ความน่าจะเป็นที่เรียนรู้ได้ให้ {k} สัญญาณ")
+    elif learned:
+        print("มีผลเรียนรู้ แต่ยังไม่มีโมเดลที่ผ่านการตรวจสอบ หรือพารามิเตอร์กฎเปลี่ยนไป — ใช้คะแนนจากเกณฑ์ตามเดิม")
+    signals.sort(key=lambda x: (-x["score"], x["market"], x["symbol"]))
     track_path = out_dir / "tracking.json"
     state = tracker.load_state(track_path)
     new = tracker.add_signals(state, signals)
@@ -84,7 +92,9 @@ def main(argv=None):
     latest = {"run_date": str(run_date), "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
               "signals": signals, "scanned": scanned, "missing": missing}
     (out_dir / "latest.json").write_text(json.dumps(latest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"สัญญาณทั้งหมด {len(signals)} | ใหม่ {len(new)} | ติดตามอยู่ {len(tracker.active_symbols(state))}")
+    grades = {g: sum(1 for x in signals if x["grade"] == g) for g in "ABC"}
+    print(f"สัญญาณทั้งหมด {len(signals)} (เกรด A {grades['A']} / B {grades['B']} / C {grades['C']}) "
+          f"| ใหม่ {len(new)} | ติดตามอยู่ {len(tracker.active_symbols(state))}")
 
     subject, html_body, text_body = build_email(str(run_date), new, state, pages_url(), len(missing))
     user, pw = os.environ.get("GMAIL_USER"), os.environ.get("GMAIL_APP_PASSWORD")

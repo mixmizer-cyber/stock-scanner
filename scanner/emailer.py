@@ -30,21 +30,41 @@ def build_email(run_date, new_signals, tracking, pages_url=None, missing=0):
              f'<div style="color:#6c757d;font-size:13px;margin-bottom:12px">พบสัญญาณใหม่ {n} ตัว | กำลังติดตาม {sum(1 for i in tracking["items"] if i["status"]=="active")} ตัว</div>']
     text = [f"สแกนหุ้น TF D {run_date} — สัญญาณใหม่ {n} ตัว", ""]
 
+    GC = {"A": "#12805c", "B": "#d68a00", "C": "#8a94a6"}
+    TOP = 20
     for sig, label in SIGNAL_LABELS.items():
         rows = [s for s in new_signals if s["signal"] == sig]
         if not rows:
             continue
+        rows.sort(key=lambda r: (-r.get("score", 0), r["market"], -r["vol_ratio"]))
+        shown = rows[:TOP]
         parts.append(f'<h3 style="margin:18px 0 6px">{_e(label)} ({len(rows)})</h3>')
         parts.append('<table style="border-collapse:collapse;width:100%"><tr>' + "".join(
-            f'<th style="{css_th}">{h}</th>' for h in ["หุ้น", "ตลาด", "ราคาปิด", "วอลุ่ม(เท่า)", "โซน", "Stop อ้างอิง", "หมายเหตุ"]) + "</tr>")
+            f'<th style="{css_th}">{h}</th>' for h in ["หุ้น", "ตลาด", "คะแนน", "ราคาปิด", "วอลุ่ม(เท่า)", "โซน", "Stop อ้างอิง (ห่าง)"]) + "</tr>")
         text.append(f"== {label} ({len(rows)}) ==")
-        for s in sorted(rows, key=lambda r: (r["market"], -r["vol_ratio"])):
+        for s in shown:
             cur = MARKET_INFO[s["market"]]["currency"]
+            g = s.get("grade", "C")
+            badge = (f'<span style="background:{GC.get(g, "#8a94a6")};color:#fff;border-radius:4px;padding:1px 7px;font-weight:bold">'
+                     f'{s.get("score", 0)} ({g})</span>')
+            risk = f' ({s["risk_pct"]}%)' if s.get("risk_pct") is not None else ""
             parts.append("<tr>" + "".join(f'<td style="{css_td}">{c}</td>' for c in [
-                f"<b>{_link(s['symbol'])}</b>", f'{FLAG.get(s["market"], "")} {s["market"]}',
+                f"<b>{_link(s['symbol'])}</b>", f'{FLAG.get(s["market"], "")} {s["market"]}', badge,
                 f'{s["close"]:,.2f} {cur}', f'{s["vol_ratio"]:.1f}x', _e(s["zone"]),
-                f'{s["stop"]:,.2f}', f'<span style="font-size:12px;color:#495057">{_e(s["note"])}</span>']) + "</tr>")
-            text.append(f'{s["symbol"]:<12} {s["market"]} ปิด {s["close"]:,.2f} วอลุ่ม {s["vol_ratio"]:.1f}x โซน{s["zone"]} Stop {s["stop"]:,.2f}')
+                f'{s["stop"]:,.2f}{risk}']) + "</tr>")
+            failed = [c for c in s.get("checks", []) if not c["ok"]]
+            if failed:
+                msg = "ไม่ผ่าน: " + "; ".join(f'{c["n"]} (ได้ {c["v"]}, ต้อง {c["need"]})' for c in failed)
+            else:
+                msg = "ผ่านครบทุกเกณฑ์"
+            if s.get("p_win") is not None:
+                msg += (f" | เรียนรู้จากผลจริง: โอกาสชนะ {s['p_win']:.0f}% "
+                        f"(เฉลี่ยของสัญญาณนี้ {s['p_base']:.0f}%, n={s['learn_n']})")
+            parts.append(f'<tr><td colspan="7" style="padding:0 8px 6px;border-bottom:1px solid #eee;font-size:12px;color:#6c757d">{_e(msg)}</td></tr>')
+            text.append(f'{s["symbol"]:<12} {s["market"]} คะแนน {s.get("score", 0)}({g}) ปิด {s["close"]:,.2f} วอลุ่ม {s["vol_ratio"]:.1f}x '
+                        f'โซน{s["zone"]} Stop {s["stop"]:,.2f}{risk} | {msg}')
+        if len(rows) > TOP:
+            parts.append(f'<tr><td colspan="7" style="padding:6px 8px;font-size:12px;color:#6c757d">แสดง {TOP} อันดับแรกจาก {len(rows)} ตัว ดูทั้งหมดในเว็บ</td></tr>')
         parts.append("</table>")
         text.append("")
 

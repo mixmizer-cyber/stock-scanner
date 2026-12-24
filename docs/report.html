@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>รายงานผลการคัดและการเรียนรู้ | ระบบสแกนหุ้น TF D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+h2{font-size:21px;margin:26px 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+.pill{display:inline-block;border-radius:10px;padding:1px 10px;font-size:14px;font-weight:700;color:#fff}
+.on_{background:#12805c}.off_{background:#8a94a6}
+.bar2{height:10px;border-radius:5px;background:#e9edf2;position:relative;min-width:120px}
+.bar2 i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#1f5fbf}
+.bar2 b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c8382f}
+ul.tips{margin:6px 0 0 18px;padding:0;color:#495057;font-size:15.5px}
+ul.tips li{margin:3px 0}
+details summary{cursor:pointer;font-weight:700;padding:4px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>ระบบสแกนและติดตามหุ้น TF D</h1>
+  <div class="sub" id="sub">กำลังโหลด...</div>
+  <div class="nav"><a href="index.html">แบบเดิม (ผ่านครบทุกเกณฑ์)</a><a href="score.html">แบบให้คะแนน (ทุกเกรด + รายละเอียดเกณฑ์)</a><a href="report.html" class="on">รายงานผล + การเรียนรู้</a></div>
+</header>
+<main id="main"></main>
+<script>
+const el=(t,props={},...kids)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(props)){if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k==="on")for(const[ev,fn]of Object.entries(v))e.addEventListener(ev,fn);else e.setAttribute(k,v)}kids.flat().forEach(c=>{if(c==null||c===false)return;e.append(c.nodeType?c:document.createTextNode(c))});return e};
+const P=v=>v==null?"-":(v*100).toFixed(1)+"%";
+const R=v=>v==null?"-":(v>=0?"+":"")+(v*100).toFixed(1)+"%";
+const LB={CAPITULATION:"Step1 แท่งแดงวอลุ่มพีค",TURN_START:"Step1 กลับตัวต้นรอบ",PAUSE_1:"Step2 พักตัวจังหวะ 1",BREAKOUT_PREP:"Step3 ยกจ่อต้าน/เบรคไฮ",CLEAR_SELLERS:"Step4 เคลียร์เม่า"};
+const tbl=(heads,rows)=>el("table",{},el("tr",{},...heads.map(h=>el("th",{text:h,style:"cursor:default"}))),...rows);
+const td=(c,cls)=>el("td",{class:cls||"",},c);
+const winbar=(w,base)=>el("div",{class:"bar2"},el("i",{style:`width:${Math.min(100,(w||0)*100)}%`}),base!=null?el("b",{style:`left:${Math.min(100,base*100)}%`,title:"อัตราชนะเฉลี่ยรวม"}):null);
+
+let L=null,T={items:[]};
+async function load(){
+  try{const r=await fetch("data/learning.json?"+Date.now());if(r.ok)L=await r.json()}catch(e){}
+  try{const r=await fetch("data/tracking.json?"+Date.now());if(r.ok)T=await r.json()}catch(e){}
+  render();
+}
+function render(){
+  const m=document.getElementById("main");m.replaceChildren();
+  document.getElementById("sub").textContent=L?`รายงานสร้างเมื่อ ${L.generated_at} | ข้อมูล ${L.date_from} ถึง ${L.date_to}`:"ยังไม่มีรายงาน";
+  if(!L||!L.n_rows){
+    m.append(el("div",{class:"card"},el("b",{text:"ยังไม่มีรายงานการเรียนรู้"}),
+      el("p",{text:"ไปที่ GitHub → แท็บ Actions → เลือก learn-monthly → Run workflow ใช้เวลาประมาณ 10-30 นาที เสร็จแล้วรีเฟรชหน้านี้ (ระบบจะรันเองทุกต้นเดือนด้วย)"})));
+    liveSection(m);return;
+  }
+  m.append(el("div",{class:"card"},
+    el("b",{text:"คำนิยาม \"ชนะ\" ที่ใช้วัดผล"}),el("div",{text:L.definition.text}),
+    el("div",{class:"note",text:`ตัวอย่างทั้งหมด ${L.n_rows.toLocaleString()} (จากหุ้นที่ติดตามจริง ${L.n_live}) | เหตุการณ์ซ้ำของหุ้นเดิมภายใน 10 แท่งนับครั้งแรกครั้งเดียว`}),
+    el("ul",{class:"tips"},
+      el("li",{text:"ผลย้อนหลังไม่รับประกันอนาคต และใช้รายชื่อหุ้นปัจจุบัน (ไม่รวมหุ้นที่ถูกถอนออกไปแล้ว) จึงมีแนวโน้มดูดีเกินจริงเล็กน้อย"}),
+      el("li",{text:"ยังไม่หักค่าธรรมเนียม/ส่วนต่างราคา และราคาจาก Yahoo อาจคลาดเคลื่อน"}),
+      el("li",{text:"ถ้าแก้ค่าพารามิเตอร์กฎ (Params) ต้องรันเรียนรู้ใหม่ ระบบจะไม่ใช้โมเดลเก่ากับกฎใหม่โดยอัตโนมัติ"}))));
+  // สรุปต่อสัญญาณ
+  m.append(el("h2",{text:"สรุปผลการคัดแยกตามสัญญาณ"}));
+  const sigs=Object.entries(L.signals).sort((a,b)=>b[1].n-a[1].n);
+  const rows=sigs.map(([k,s])=>{const v=s.validation||{};const o=s.overall;
+    const tr=el("tr",{class:"row",on:{click:()=>{const nx=tr.nextElementSibling;if(nx&&nx.classList.contains("detail")){nx.remove();return}document.querySelectorAll(".detail").forEach(x=>x.remove());tr.after(detail(k,s))}}},
+      td(el("b",{text:LB[k]||k})),td(s.n.toLocaleString()),
+      td(el("div",{},P(o.win),el("span",{class:"note",text:` (${P(o.win_lo)}-${P(o.win_hi)})`}),winbar(o.win,null))),
+      td(R(o.avg_ret20)),td(R(o.avg_ret60)),
+      td(el("span",{class:"pill "+(s.valid?"on_":"off_"),text:s.valid?"ใช้โมเดลเรียนรู้":"ยังไม่ใช้"})),
+      td(v.auc_test!=null?`${v.auc_test.toFixed(2)} (คะแนนเดิม ${v.auc_manual_test!=null?v.auc_manual_test.toFixed(2):"-"})`:"-"),
+      td(v.top_quartile_win!=null?`${P(v.top_quartile_win)} เทียบ ${P(v.base_win_test)}`:"-"));
+    return tr});
+  m.append(tbl(["สัญญาณ","ตัวอย่าง","ชนะ (ช่วงเชื่อมั่น 95%)","ผลตอบแทนเฉลี่ย 20 วัน","เฉลี่ย 60 วัน","โมเดลเรียนรู้","AUC ทดสอบนอกตัวอย่าง","ชนะ: ควอร์ไทล์บนของโมเดล เทียบฐาน"],rows));
+  m.append(el("p",{class:"note",text:"คลิกที่แถวเพื่อดูผลแยกตามเกรดและสถิติรายเกณฑ์ | AUC 0.5 = เดา, 1.0 = แยกได้สมบูรณ์ | โมเดลจะถูกใช้ก็ต่อเมื่อ AUC นอกตัวอย่าง ≥ 0.55 และควอร์ไทล์บนชนะมากกว่าฐาน"}));
+  liveSection(m);
+}
+function detail(k,s){
+  const v=s.validation||{};
+  const box=el("td",{colspan:8});
+  box.append(el("div",{class:"note",text:`โมเดล: ${v.reason||"-"}${v.n_train?` | เทรน ${v.n_train} / ทดสอบ ${v.n_test} (ตัดที่ ${v.split_date})`:""}`}));
+  const g=Object.entries(s.by_grade||{});
+  if(g.length){
+    box.append(el("b",{text:"ผลแยกตามเกรด (เกรดสูงควรชนะมากกว่าจริงหรือไม่)"}));
+    box.append(tbl(["เกรด","ตัวอย่าง","ชนะ","ผลตอบแทนเฉลี่ย 20 วัน","เฉลี่ย 60 วัน"],g.map(([gr,x])=>el("tr",{},td(el("span",{class:"badge g"+gr,text:gr})),td(x.n),td(P(x.win)),td(R(x.avg_ret20)),td(R(x.avg_ret60))))));
+  }
+  const cs=[...(s.checks||[])].sort((a,b)=>Math.abs(b.z||0)-Math.abs(a.z||0));
+  box.append(el("b",{text:"สถิติรายเกณฑ์: ผ่านข้อนี้แล้วชนะมากกว่าตกข้อนี้จริงหรือไม่"}));
+  box.append(tbl(["เกณฑ์","ผ่าน (ตัวอย่าง)","ชนะเมื่อผ่าน","ชนะเมื่อไม่ผ่าน","ผลต่าง","z"],cs.map(c=>{
+    const d=(c.win_pass!=null&&c.win_fail!=null)?c.win_pass-c.win_fail:null;
+    const sig=c.z!=null&&Math.abs(c.z)>=2;
+    return el("tr",{},td(c.n),td(`${c.n_pass} / ${c.n_pass+c.n_fail}`),td(P(c.win_pass)),td(P(c.win_fail)),
+      td(d==null?"-":R(d),d==null?"":(d>0?"ok":"no")),td(c.z==null?"-":c.z+(sig?" ★":"")))})));
+  box.append(el("p",{class:"note",text:"★ = ต่างอย่างมีนัยสำคัญ (|z| ≥ 2) ผลต่างติดลบแปลว่าเกณฑ์ข้อนี้ในกฎปัจจุบันอาจไม่ช่วยหรือกลับทิศ ควรทบทวนร่วมกับอาจารย์ ไม่ควรตัดเกณฑ์เพียงเพราะตัวอย่างน้อย"}));
+  return el("tr",{class:"detail"},box);
+}
+function liveSection(m){
+  const its=(T.items||[]).filter(i=>i.pct!=null);
+  m.append(el("h2",{text:"ผลหุ้นที่ระบบติดตามจริง (นับจากวันที่ขึ้นสัญญาณ)"}));
+  if(!its.length){m.append(el("p",{class:"note",text:"ยังไม่มีข้อมูลติดตาม"}));return}
+  const grp={};its.forEach(i=>{const g=i.grade||"-";(grp[g]=grp[g]||[]).push(i)});
+  const rows=Object.entries(grp).sort().map(([g,a])=>{const w=a.filter(i=>i.pct>0).length,avg=a.reduce((s,i)=>s+i.pct,0)/a.length,mx=a.reduce((s,i)=>s+i.max_pct,0)/a.length;
+    return el("tr",{},td(g==="-"?"ไม่มีเกรด (รายการก่อนใช้ระบบคะแนน)":el("span",{class:"badge g"+g,text:g})),td(a.length),td(`${w} (${(w/a.length*100).toFixed(0)}%)`),
+      td(`${avg>=0?"+":""}${avg.toFixed(2)}%`,avg>=0?"ok":"no"),td(`+${mx.toFixed(2)}%`),td(a.filter(i=>i.hit_stop).length))});
+  m.append(tbl(["เกรด","จำนวนหุ้น","กำลังบวก","% เปลี่ยนเฉลี่ย","สูงสุดเฉลี่ย","เคยปิดหลุด Stop"],rows));
+  m.append(el("p",{class:"note",text:"ตัวเลขนี้ยังไม่ผ่านตัวกรองเวลาเหมือนรายงานด้านบน (หุ้นยังติดตามไม่ครบ 60 วัน) เมื่อรู้ผลครบ ระบบจะนำไปรวมในการเรียนรู้รอบถัดไปอัตโนมัติ"}));
+}
+load();
+</script>
+</body>
+</html>

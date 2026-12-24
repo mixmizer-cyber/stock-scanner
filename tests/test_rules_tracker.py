@@ -30,6 +30,37 @@ def test_pause_1():
     assert "PAUSE_1" in s and "TURN_START" not in s
 
 
+def test_capitulation():
+    r = [x for x in evaluate(demo.capitulation(), "X.BK", "TH") if x["signal"] == "CAPITULATION"]
+    assert r and r[0]["grade"] == "A" and r[0]["score"] == 100
+
+
+def test_clear_sellers():
+    assert "CLEAR_SELLERS" in sigs(demo.clear_sellers())
+
+
+def test_partial_match_graded_c():
+    """วอลุ่มไม่ถึงเกณฑ์เต็ม: ยังต้องแสดง แต่เกรดต่ำลงและระบุข้อที่ไม่ผ่าน"""
+    r = [x for x in evaluate(demo.turn_start(21, last_vol=1.0e6), "X.BK", "TH") if x["signal"] == "TURN_START"]
+    assert r, "ต้องแสดงเมื่อคะแนน >= 70"
+    x = r[0]
+    assert x["grade"] == "C" and 70 <= x["score"] < 85
+    failed = [c["n"] for c in x["checks"] if not c["ok"]]
+    assert any("วอลุ่มพีค" in n for n in failed)
+    assert "ไม่ผ่าน:" in x["note"]
+
+
+def test_full_match_is_grade_a():
+    x = [y for y in evaluate(demo.turn_start(), "X.BK", "TH") if y["signal"] == "TURN_START"][0]
+    assert x["score"] == 100 and x["grade"] == "A" and all(c["ok"] for c in x["checks"])
+
+
+def test_below_min_score_hidden():
+    from scanner.rules import Params
+    strict = Params(min_score=101)
+    assert evaluate(demo.turn_start(), "X.BK", "TH", strict) == []
+
+
 def test_too_short_history():
     assert evaluate(demo.flat().iloc[-50:], "X.BK", "TH") == []
 
