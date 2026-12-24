@@ -1,0 +1,38 @@
+name: learn-monthly
+
+on:
+  schedule:
+    # 20:00 UTC วันที่ 1 ของเดือน = 03:00 น. (เวลาไทย) วันที่ 2
+    - cron: "0 20 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-scan
+  cancel-in-progress: false
+
+jobs:
+  learn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Backtest + เรียนรู้
+        run: python -m scanner.learn --years 4
+      - name: Commit results
+        run: |
+          git config user.name "stock-scanner-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/learned.json docs/data/learning.json
+          if git diff --cached --quiet; then echo "no changes"; else
+            git commit -m "learn $(date -u +%F)"
+            git pull --rebase origin ${{ github.ref_name }} || true
+            git push
+          fi
